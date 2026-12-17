@@ -187,20 +187,6 @@ Full endpoint documentation with request/response payloads is available in [docs
 
 ---
 
-## Screenshots
-
-> Add your captured screenshots to `docs/screenshots/` using the filenames below (`dashboard.png`, `projects.png`, `tasks.png`, `kanban.png`) so they render automatically on GitHub.
-
-| Dashboard | Projects |
-| :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Projects](docs/screenshots/projects.png) |
-
-| Tasks | Kanban Board |
-| :---: | :---: |
-| ![Tasks](docs/screenshots/tasks.png) | ![Kanban Board](docs/screenshots/kanban.png) |
-
----
-
 ## Code0 AI Development Experience
 
 Structured documentation of real Code0 (`frigga.code0`) VS Code Extension usage is maintained in [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md).
