@@ -1,81 +1,156 @@
+<div align="center">
+
 # DevTrack
 
-**DevTrack** is a full-stack **Project Management & Issue Tracking Platform** built with the **MERN** stack (MongoDB, Express.js, React, Node.js) for small software development teams.
+**Modern Full-Stack Project Management & Issue Tracking Platform**
+
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-4.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![React](https://img.shields.io/badge/React-18.x-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_8-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.x-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+
+A production-structured **MERN** SaaS application built for small software engineering teams to plan projects, track issues, collaborate via a drag-and-drop Kanban board, and monitor real-time sprint analytics.
+
+[Features](#-key-features) • [Architecture](#-system-architecture) • [Quick Start (Docker)](#-quick-start-docker) • [Local Setup](#-local-development-setup) • [API Docs](docs/API_DOCUMENTATION.md) • [Testing](#-testing)
+
+</div>
 
 ---
 
-## 1. Project Overview
+## Overview & Problem Statement
 
-DevTrack centralizes project planning, task management, Kanban workflow tracking, and real-time analytics into a modern SaaS workspace. Every metric, progress bar, and chart is computed dynamically from MongoDB records via authenticated REST APIs.
+Small engineering teams often juggle spreadsheets, chat threads, and disconnected checklists to track sprints and deadlines. **DevTrack** solves this by unifying project planning, task ownership, Kanban workflow management, and live database-driven analytics into a single, secure web application.
 
----
+### Engineering Highlights
 
-## 2. Problem Statement
-
-Small engineering teams often juggle spreadsheets, chat threads, and disconnected checklists to track sprints and deadlines. This leads to missed due dates, unclear ownership, and zero visibility into project completion.
-
----
-
-## 3. Solution
-
-DevTrack provides:
-- A secure, multi-user workspace with **HttpOnly JWT cookie authentication**.
-- **Project Management** with automatic task-driven progress calculation.
-- **Task & Issue Tracking** with priorities, due dates, team member assignment, search, multi-criteria filtering, and sorting.
-- A **Drag-and-Drop Kanban Board** backed by optimistic UI updates and MongoDB persistence.
-- A **Real-Time Analytics Dashboard** powered by Recharts.
+- **Security-First Auth:** JWT authentication stored in **HttpOnly cookies** (`SameSite` + `Secure` in production) with `bcryptjs` password hashing, `helmet` security headers, strict CORS credentials, and `express-validator` request sanitization.
+- **Zero-Stale Computed Progress:** Project completion percentages are dynamically aggregated from actual `Task` documents in MongoDB rather than stored as manually synced fields.
+- **Optimistic Kanban Drag-and-Drop:** Moving cards across columns (`@hello-pangea/dnd`) updates the UI immediately while persisting via `PATCH /api/tasks/:id/status`, with automatic state rollback and toast feedback on failure.
+- **Clean Layered Backend:** Strict separation of concerns across `routes/`, `controllers/`, `validators/`, `middleware/`, `models/`, and `utils/`, backed by **Jest + Supertest + MongoDB Memory Server** integration tests.
+- **One-Command Local & Containerized Runs:** Ready to run via `docker compose up -d --build` (MongoDB + Express + Vite) or `npm run dev`.
 
 ---
 
-## 4. Features
+## Key Features
 
-- **Authentication & Security:** Registration, login, logout, persistent sessions via HttpOnly cookies, bcryptjs password hashing, `helmet`, CORS credentials, and `express-validator` input validation.
-- **Dashboard:** Live summary cards (Total Projects, Total Tasks, Completed, In Progress, Pending, Overdue, Completion %), Recharts bar & donut charts, Recent Projects, and Recent Tasks.
-- **Projects:** Create, view, edit, delete (with confirmation dialog), filter by status, search, and view detailed project pages with calculated progress bars.
-- **Tasks:** Full CRUD, assign to team members, set priority (`Low`, `Medium`, `High`, `Critical`) and status (`To Do`, `In Progress`, `In Review`, `Completed`), search, filter by status/priority/project, sort by creation/due date, and clear filters.
-- **Kanban Board:** 4-column drag-and-drop board (`@hello-pangea/dnd`) with instant backend persistence (`PATCH /api/tasks/:id/status`) and error rollback.
-- **Profile:** Edit name, email, and change password with current-password verification.
-
----
-
-## 5. Technology Stack
-
-| Layer | Technologies |
+| Module | Capabilities |
 | :--- | :--- |
-| **Frontend** | React 18, Vite, React Router DOM, Tailwind CSS, Axios, Lucide React, Recharts, `@hello-pangea/dnd` |
-| **Backend** | Node.js, Express.js, JWT (`jsonwebtoken`), `bcryptjs`, `express-validator`, `helmet`, `cookie-parser`, `cors`, `morgan` |
-| **Database** | MongoDB, Mongoose ODM |
-| **Testing** | Jest, Supertest, `mongodb-memory-server`, Vitest, React Testing Library |
+| **Authentication** | Register, Login, Logout, persistent sessions across refreshes, expired/invalid token handling, protected routes |
+| **Analytics Dashboard** | Live MongoDB stats (Total Projects, Total Tasks, Completed, In Progress, Pending, Overdue, Completion %), Recharts Bar & Donut charts, Recent Projects & Tasks |
+| **Project Management** | Create, edit, delete (with confirmation dialog), status filters (`Planning`, `Active`, `Completed`, `On Hold`), search, Project Details view with live progress bar |
+| **Task Management** | Full CRUD, team member assignment, priorities (`Low`, `Medium`, `High`, `Critical`), statuses (`To Do`, `In Progress`, `In Review`, `Completed`), search, multi-filter, sorting, clear filters |
+| **Kanban Board** | 4-column drag-and-drop workflow, project filter, quick-add per column, instant MongoDB persistence |
+| **User Profile** | View/edit name & email, change password with current-password verification (password hashes never exposed) |
 
 ---
 
-## 6. Application Architecture
+## System Architecture
 
 ```mermaid
 flowchart LR
-  User["Browser (React + Vite + Tailwind)"] -->|"Axios (withCredentials: true)"| API["Express REST API"]
+  User["Browser (React 18 + Vite + Tailwind)"] -->|"Axios (withCredentials: true)"| Proxy["Vite /api Proxy"]
+  Proxy -->|"REST + HttpOnly Cookie JWT"| API["Express.js API"]
   API -->|"Auth & Validation Middleware"| Controllers["Controllers"]
-  Controllers -->|"Mongoose ODM"| DB[("MongoDB / Atlas")]
+  Controllers -->|"Mongoose ODM"| DB[("MongoDB 7")]
 ```
 
 ---
 
-## 7. Folder Structure
+## Technology Stack
+
+- **Frontend:** React 18, Vite, React Router DOM v6, Tailwind CSS, Axios, Lucide React, Recharts, `@hello-pangea/dnd`
+- **Backend:** Node.js, Express.js, Mongoose ODM, `jsonwebtoken`, `bcryptjs`, `express-validator`, `helmet`, `cookie-parser`, `cors`, `morgan`
+- **Database:** MongoDB (Docker `mongo:7` locally or MongoDB Atlas in production)
+- **Testing:** Jest, Supertest, `mongodb-memory-server`, Vitest, React Testing Library
+- **DevOps / Deployment:** Docker & Docker Compose, Vercel (`client/vercel.json`), Render (`render.yaml`)
+
+---
+
+## Quick Start (Docker — Recommended)
+
+Run **MongoDB + Express Backend + React Frontend** with a single command (requires Docker Desktop):
+
+```powershell
+docker compose up -d --build
+```
+
+- **Frontend:** http://localhost:5173
+- **Backend API:** http://localhost:5000/api/health
+- **MongoDB:** `localhost:27017`
+
+To stop containers:
+```powershell
+docker compose down
+```
+
+---
+
+## Local Development Setup (Windows PowerShell)
+
+1. **Install all dependencies (root, server, client):**
+   ```powershell
+   npm run install:all
+   ```
+
+2. **Configure environment variables:**
+   ```powershell
+   Copy-Item server\.env.example server\.env
+   ```
+   Update `server/.env` with your MongoDB URI (MongoDB Atlas or local `mongodb://127.0.0.1:27017/devtrack`) and a strong `JWT_SECRET`:
+   ```env
+   PORT=5000
+   MONGO_URI=mongodb://127.0.0.1:27017/devtrack
+   JWT_SECRET=replace_with_a_strong_random_secret_key_at_least_32_chars
+   JWT_EXPIRE=7d
+   CLIENT_URL=http://localhost:5173
+   NODE_ENV=development
+   ```
+
+3. **Start both servers concurrently:**
+   ```powershell
+   npm run dev
+   ```
+
+---
+
+## Testing
+
+Backend tests run against an isolated in-memory MongoDB (`mongodb-memory-server`) and require no external database:
+
+```powershell
+# Run all backend (15 tests) and frontend (2 tests) suites
+npm test
+
+# Or run individually
+npm --prefix server test
+npm --prefix client test
+
+# Production frontend build
+npm run build
+```
+
+See [docs/TESTING.md](docs/TESTING.md) for the complete test matrix.
+
+---
+
+## Project Structure
 
 ```text
 FriggaLabs/
 ├── client/                     # React + Vite frontend
 │   ├── src/
-│   │   ├── components/         # Reusable UI (common, layout, dashboard, projects, tasks)
+│   │   ├── components/         # common, layout, dashboard, projects, tasks
 │   │   ├── context/            # AuthContext, ToastContext
 │   │   ├── pages/              # Login, Register, Dashboard, Projects, ProjectDetails, Tasks, KanbanBoard, Profile
-│   │   ├── services/           # Axios instance & API service modules
+│   │   ├── services/           # Centralized Axios instance & API modules
 │   │   ├── tests/              # Vitest component tests
-│   │   └── utils/              # Date & badge formatters
-│   ├── .env.example
+│   │   └── utils/              # Formatters & constants
+│   ├── Dockerfile
 │   ├── vercel.json
 │   └── package.json
-├── server/                     # Express + Mongoose backend
+├── server/                     # Express + Mongoose REST API
 │   ├── config/db.js
 │   ├── controllers/
 │   ├── middleware/
@@ -84,32 +159,25 @@ FriggaLabs/
 │   ├── tests/                  # Jest + Supertest integration tests
 │   ├── utils/
 │   ├── validators/
+│   ├── Dockerfile
 │   ├── app.js
 │   ├── server.js
-│   ├── .env.example
 │   └── package.json
 ├── docs/
 │   ├── API_DOCUMENTATION.md
 │   ├── CODE0_USAGE.md
-│   └── TESTING.md
-├── package.json                # Root workspace scripts (concurrently)
-├── render.yaml                 # Render deployment blueprint
-└── README.md
+│   ├── TESTING.md
+│   └── screenshots/            # Application screenshots
+├── docker-compose.yml
+├── render.yaml
+└── package.json
 ```
 
 ---
 
-## 8. Database Schema Overview
+## API Reference
 
-- **User:** `name`, `email` (unique), `password` (bcrypt hashed, `select: false`), `createdAt`, `updatedAt`.
-- **Project:** `name`, `description`, `status` (`Planning`, `Active`, `Completed`, `On Hold`), `startDate`, `deadline`, `owner` (ref `User`), `createdAt`, `updatedAt`. Progress is dynamically calculated from associated `Task` records.
-- **Task:** `title`, `description`, `project` (ref `Project`), `assignedTo` (ref `User`), `priority` (`Low`, `Medium`, `High`, `Critical`), `status` (`To Do`, `In Progress`, `In Review`, `Completed`), `dueDate`, `createdBy` (ref `User`), `createdAt`, `updatedAt`.
-
----
-
-## 9. API Endpoint Documentation
-
-See [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for full request/response schemas.
+Full endpoint documentation with request/response payloads is available in [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md).
 
 - **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - **Projects:** `POST /api/projects`, `GET /api/projects`, `GET /api/projects/:id`, `PUT /api/projects/:id`, `DELETE /api/projects/:id`
@@ -119,121 +187,27 @@ See [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for full request/resp
 
 ---
 
-## 10. Prerequisites
+## Screenshots
 
-- **Node.js** v18+ (tested on v22.14.0)
-- **npm** v9+
-- **MongoDB** (MongoDB Atlas URI or local MongoDB Community Server)
-- **Git**
+> Add your captured screenshots to `docs/screenshots/` using the filenames below (`dashboard.png`, `projects.png`, `tasks.png`, `kanban.png`) so they render automatically on GitHub.
 
----
+| Dashboard | Projects |
+| :---: | :---: |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Projects](docs/screenshots/projects.png) |
 
-## 11. Installation Instructions (Windows PowerShell)
-
-```powershell
-# 1. Install root, server, and client dependencies in one command
-npm run install:all
-```
+| Tasks | Kanban Board |
+| :---: | :---: |
+| ![Tasks](docs/screenshots/tasks.png) | ![Kanban Board](docs/screenshots/kanban.png) |
 
 ---
 
-## 12. Environment Variable Configuration
+## Code0 AI Development Experience
 
-Create `server/.env` from `server/.env.example`:
-
-```powershell
-Copy-Item server\.env.example server\.env
-```
-
-Update `server/.env`:
-```env
-PORT=5000
-MONGO_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/devtrack?retryWrites=true&w=majority
-JWT_SECRET=your_super_secret_random_string_at_least_32_characters
-JWT_EXPIRE=7d
-CLIENT_URL=http://localhost:5173
-NODE_ENV=development
-```
-
-*(Optional)* For production frontend builds pointing to a separate backend domain, create `client/.env` from `client/.env.example` and set `VITE_API_URL`. In local development, Vite automatically proxies `/api` to `http://localhost:5000`.
+Structured documentation of real Code0 (`frigga.code0`) VS Code Extension usage is maintained in [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md).
 
 ---
 
-## 13. MongoDB Configuration
+## Known Limitations & Future Improvements
 
-1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) (or run local `mongod`).
-2. Create a database user with read/write permissions.
-3. Add your IP address (or `0.0.0.0/0` for development) to Atlas Network Access.
-4. Copy the connection string into `server/.env` as `MONGO_URI`.
-
----
-
-## 14. How to Run the Application (One Command)
-
-From the root directory:
-
-```powershell
-npm run dev
-```
-
-This starts both:
-- **Backend API:** `http://localhost:5000`
-- **Frontend App:** `http://localhost:5173`
-
-Or run them in separate terminals:
-```powershell
-npm run server
-npm run client
-```
-
----
-
-## 15. How to Run Tests
-
-```powershell
-# Run all backend (Jest + Supertest) and frontend (Vitest) tests
-npm test
-```
-
-See [docs/TESTING.md](docs/TESTING.md) for detailed test coverage.
-
----
-
-## 16. Production Build
-
-```powershell
-npm run build
-```
-
----
-
-## 17. Screenshots
-
-_[Capture and add screenshots of Dashboard, Projects, Tasks, Kanban Board, and Login after running the app with your MongoDB database.]_
-
----
-
-## 18. Demonstration Video
-
-_[Add link to your walkthrough video once recorded.]_
-
----
-
-## 19. Code0 AI Development Experience
-
-See [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md) for the structured Code0 (`frigga.code0`) activity log.
-
----
-
-## 20. Known Limitations
-
-- Task assignment lists all registered users in the workspace; role-based organization/team spaces are not yet implemented.
-- Live MongoDB Atlas credentials are not included in the repository; `server/.env` must be configured before running the live server.
-
----
-
-## 21. Future Improvements
-
-- Team workspaces and role-based access control (Admin / Member / Viewer).
-- Task comments, file attachments, and activity audit logs.
-- Email notifications for approaching deadlines and task assignments.
+- **Current Limitations:** Workspace user listing for task assignment is global across registered users rather than scoped to organization teams.
+- **Planned Enhancements:** Role-based team workspaces (Admin / Member / Viewer), task comments & file attachments, and email deadline reminders.
